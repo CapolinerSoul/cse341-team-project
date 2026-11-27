@@ -24,7 +24,6 @@ const initializeDatabase = async (db) => {
   }
 
   const bookings = db.collection('bookings');
-  await bookings.deleteMany({});
   await bookings.createIndex({ id: 1 }, { unique: true });
 };
 
