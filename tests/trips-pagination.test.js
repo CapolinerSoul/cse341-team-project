@@ -5,13 +5,18 @@ import Trip from '../src/models/schemas/trips.js';
 
 describe('GET /api/trips pagination', () => {
     beforeEach(async () => {
-        const template = await Trip.findOne({ id: 'alpine-panorama' })
-            .select('-_id').lean().exec();
+        await Trip.deleteMany({}).exec();
 
-        await Trip.insertMany(Array.from({ length: 15 }, (_, index) => ({
-            ...template,
+        await Trip.insertMany(Array.from({ length: 21 }, (_, index) => ({
             id: `pagination-test-${String(index + 1).padStart(2, '0')}`,
-            name: `Pagination Test Trip ${index + 1}`
+            name: `Pagination Test Trip ${index + 1}`,
+            description: 'A trip created for pagination testing.',
+            region: 'central',
+            startStation: 'test-start',
+            endStation: 'test-end',
+            duration: '2 hours',
+            distance: 100,
+            bestSeason: 'autumn'
         })));
     });
 
