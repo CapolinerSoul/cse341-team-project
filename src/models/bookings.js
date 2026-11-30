@@ -1,46 +1,34 @@
-import { getDb } from '../db/connect.js';
+import Booking from './schemas/bookings.js';
 
-// Bookings are stored in the "confirmations" collection, keyed by their
-// confirmation code in the "id" field.
-const bookings = () => getDb().collection('confirmations');
+export async function createBooking(bookingData) {
+    const booking = await Booking.create(bookingData);
+    return booking.toObject();
+}
 
 export async function getAllBookings() {
-    return bookings().find({}).sort({ createdAt: -1 }).toArray();
+    return Booking.find({}).sort({ createdAt: -1 }).lean().exec();
 }
 
 export async function getBookingsByPassengerEmail(email) {
-    return bookings()
-        .find({
-            passengers: {
-                $elemMatch: {
-                    email: {
-                        $regex: `^${escapeRegex(email)}$`,
-                        $options: 'i'
-                    }
-                }
-            }
-        })
-        .sort({ createdAt: -1 })
-        .toArray();
+    return Booking.find({
+        'passengers.email': { $regex: `^${escapeRegex(email)}$`, $options: 'i' }
+    }).sort({ createdAt: -1 }).lean().exec();
 }
 
 export async function getBookingById(id) {
-    return bookings().findOne({ id });
+    return Booking.findOne({ id }).lean().exec();
 }
 
 export async function updateBookingById(id, updates) {
-    const result = await bookings().findOneAndUpdate(
+    return Booking.findOneAndUpdate(
         { id },
         { $set: updates },
-        { returnDocument: 'after' }
-    );
-
-    return result;
+        { returnDocument: 'after', runValidators: true }
+    ).lean().exec();
 }
 
 export async function deleteBookingById(id) {
-    const result = await bookings().deleteOne({ id });
-
+    const result = await Booking.deleteOne({ id }).exec();
     return result.deletedCount > 0;
 }
 
