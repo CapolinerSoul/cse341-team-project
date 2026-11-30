@@ -1,12 +1,15 @@
-import { getDb } from '../db/connect.js';
+import { getBookingById } from '../models/bookings.js';
 
-export default async (req, res) => {
+export default async function confirmationPage(req, res) {
     const { confirmationId } = req.params;
+    const confirmation = await getBookingById(confirmationId);
 
-    const confirmation = await getDb().collection('confirmations').findOne({ id: confirmationId });
+    if (!confirmation) {
+        return res.status(404).send('Booking not found');
+    }
 
-    res.render('trips/confirm', {
+    return res.render('trips/confirm', {
         title: 'Trip Confirmation',
         confirmation
     });
-};
+}

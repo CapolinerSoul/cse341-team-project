@@ -31,7 +31,7 @@ const registerAndLogin = async ({ name, username, email, role }) => {
 };
 
 const seedBookings = async () => {
-  await getDb().collection('confirmations').insertMany([
+  await getDb().collection('bookings').insertMany([
     {
       id: 'JRCUSTOMER1',
       createdAt: '2025-01-01T00:00:00.000Z',
@@ -138,7 +138,7 @@ describe('/api/bookings', () => {
     await adminAgent.delete('/api/bookings/JRCUSTOMER1').expect(204);
 
     const remaining = await getDb()
-      .collection('confirmations')
+      .collection('bookings')
       .find({})
       .toArray();
     expect(remaining.map((booking) => booking.id)).toEqual(['JROTHER0001']);
