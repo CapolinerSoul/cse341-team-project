@@ -7,6 +7,7 @@ import { homePage, aboutPage, testErrorPage } from './index.js';
 import authRouter from './auth.js';
 import { bookingsAdminPage } from '../controllers/bookings.js';
 import { tripsAdminPage } from '../controllers/trips.js';
+import { usersAdminPage } from '../controllers/users.js';
 import {
   requireApiLogin,
   requirePageLogin,
@@ -22,6 +23,7 @@ router.get('/admin', requirePageRole('admin'), (req, res) => {
 
 router.get('/admin/bookings', requirePageLogin, bookingsAdminPage);
 router.get('/admin/trips', requirePageRole('admin'), tripsAdminPage);
+router.get('/users', requirePageRole('admin'), usersAdminPage);
 
 router.use('/', authRouter);
 
