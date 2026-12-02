@@ -12,7 +12,28 @@ export async function getUsers(req, res) {
             });
         }
 
-        const result = await getPaginatedUsers(Number(pageValue), 10);
+        const filters = {};
+
+        for (const field of ['role', 'search']) {
+            const value = req.query[field];
+
+            if (value === undefined) {
+                continue;
+            }
+
+            const maxLength = field === 'search' ? 200 : 100;
+
+            if (typeof value !== 'string'
+                || value.trim().length > maxLength) {
+                return res.status(400).json({
+                    error: `${field} must be a single string of at most ${maxLength} characters`
+                });
+            }
+
+            filters[field] = value.trim();
+        }
+
+        const result = await getPaginatedUsers(Number(pageValue), 10, filters);
 
         return res.status(200).json(result);
     } catch (error) {

@@ -503,7 +503,10 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
  *       - Users
  *     description: |
  *       Returns users in pages of 10, sorted by username in ascending
- *       order. Password hashes are never included.
+ *       order. Results can be filtered by role and by a keyword search
+ *       across display names, usernames, and email addresses. Filters
+ *       are combined and applied before pagination. Password hashes
+ *       are never included.
  *     parameters:
  *       - in: query
  *         name: page
@@ -512,10 +515,27 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
  *           type: integer
  *           minimum: 1
  *           default: 1
+ *       - in: query
+ *         name: role
+ *         description: Exact role name, or all. Unknown values return no matches.
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *         example: customer
+ *       - in: query
+ *         name: search
+ *         description: |
+ *           Case-insensitive literal substring search in display names,
+ *           usernames, or email addresses. Surrounding whitespace is trimmed.
+ *         schema:
+ *           type: string
+ *           maxLength: 200
+ *         example: alice
  *     responses:
  *       '200':
  *         description: |
- *           A page of users with pagination metadata and the applied sort.
+ *           A page of users with pagination metadata, the applied sort,
+ *           the available role options, and the applied query.
  *           Page size is 10. Requests beyond the last page return the
  *           last available page. Empty results return page 1 and zero
  *           total pages.
@@ -547,8 +567,26 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
  *                   type: string
  *                   description: The field the results are sorted by.
  *                   example: username
+ *                 filters:
+ *                   type: object
+ *                   description: Available options from all roles.
+ *                   properties:
+ *                     roles:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                 query:
+ *                   type: object
+ *                   description: Applied filters after trimming whitespace.
+ *                   properties:
+ *                     role:
+ *                       type: string
+ *                       example: customer
+ *                     search:
+ *                       type: string
+ *                       example: alice
  *       '400':
- *         description: Invalid or repeated page parameter.
+ *         description: Invalid page, repeated parameters, or invalid filter types or lengths.
  *         content:
  *           application/json:
  *             schema:
