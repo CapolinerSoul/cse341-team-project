@@ -9,10 +9,31 @@ function initializeUsers() {
     const previousButton = document.getElementById('users-previous');
     const nextButton = document.getElementById('users-next');
     const pageInfo = document.getElementById('users-page-info');
+    const filterForm = document.getElementById('user-filters');
+    const roleFilter = document.getElementById('role-filter');
+    const keywordSearch = document.getElementById('user-keyword-search');
 
+    let activeFilters = {
+        role: 'all',
+        search: ''
+    };
     let currentPage = 1;
     let totalPages = 0;
     let isLoading = false;
+
+    function populateRoleFilter(roles, selectedValue) {
+        // Keep the first option: All Roles.
+        roleFilter.replaceChildren(roleFilter.options[0]);
+
+        for (const role of roles) {
+            const option = document.createElement('option');
+            option.value = role;
+            option.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+            roleFilter.appendChild(option);
+        }
+
+        roleFilter.value = selectedValue;
+    }
 
     function renderUsers(users) {
         const fragment = document.createDocumentFragment();
@@ -44,9 +65,13 @@ function initializeUsers() {
     function updateButtons() {
         previousButton.disabled = isLoading || currentPage <= 1;
         nextButton.disabled = isLoading || currentPage >= totalPages;
+
+        for (const control of filterForm.elements) {
+            control.disabled = isLoading;
+        }
     }
 
-    async function loadPage(page) {
+    async function loadPage(page, filters = activeFilters) {
         if (isLoading) {
             return;
         }
@@ -59,6 +84,15 @@ function initializeUsers() {
 
         try {
             const parameters = new URLSearchParams({ page: String(page) });
+
+            if (filters.role !== 'all') {
+                parameters.set('role', filters.role);
+            }
+
+            if (filters.search) {
+                parameters.set('search', filters.search);
+            }
+
             const response = await fetch(`/api/users?${parameters}`);
 
             if (!response.ok) {
@@ -67,9 +101,17 @@ function initializeUsers() {
 
             const payload = await response.json();
 
-            if (!Array.isArray(payload.users) || !payload.pagination) {
+            if (!Array.isArray(payload.users)
+                || !payload.pagination
+                || !Array.isArray(payload.filters?.roles)
+                || !payload.query) {
                 throw new Error('Unexpected users response');
             }
+
+            activeFilters = { ...payload.query };
+
+            populateRoleFilter(payload.filters.roles, activeFilters.role);
+            keywordSearch.value = activeFilters.search;
 
             renderUsers(payload.users);
 
@@ -101,6 +143,20 @@ function initializeUsers() {
     nextButton.addEventListener('click', () => {
         loadPage(currentPage + 1);
     });
+
+    function applyFilters() {
+        loadPage(1, {
+            role: roleFilter.value,
+            search: keywordSearch.value.trim()
+        });
+    }
+
+    filterForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        applyFilters();
+    });
+
+    roleFilter.addEventListener('change', applyFilters);
 
     loadPage(1);
 }
