@@ -1,0 +1,47 @@
+<%- include('./partials/header') %>
+
+<section class="content admin-page">
+    <h1>User Admin</h1>
+    <p>Browse every user account in the system. Only administrators can access this page.</p>
+
+    <div class="admin-state" id="users-loading" role="status">Loading users...</div>
+    <div class="admin-state admin-error" id="users-error" role="alert" hidden></div>
+    <div class="admin-state" id="users-empty" role="status" hidden>No users found.</div>
+
+    <table class="admin-table" id="users-table" hidden>
+        <thead>
+            <tr>
+                <th scope="col">Username</th>
+                <th scope="col">Display Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+            </tr>
+        </thead>
+        <tbody id="users-list"></tbody>
+    </table>
+
+    <nav class="admin-pagination" id="users-pagination" aria-label="User pagination" hidden>
+        <button type="button" class="btn btn-secondary" id="users-previous" disabled>
+            Previous
+        </button>
+
+        <span id="users-page-info" role="status" aria-live="polite"></span>
+
+        <button type="button" class="btn btn-secondary" id="users-next" disabled>
+            Next
+        </button>
+    </nav>
+
+    <template id="user-row-template">
+        <tr>
+            <td data-field="username"></td>
+            <td data-field="name"></td>
+            <td data-field="email"></td>
+            <td data-field="role"></td>
+        </tr>
+    </template>
+</section>
+
+<script src="/js/users-admin.js" defer></script>
+
+<%- include('./partials/footer') %>
