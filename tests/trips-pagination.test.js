@@ -25,12 +25,18 @@ describe('GET /api/trips pagination', () => {
 
         for (const page of [1, 2, 3]) {
             const response = await request(app)
-                .get(`/api/trips?page=${page}`).expect(200);
+                .get(`/api/trips?page=${page}`).expect(200)
+                .expect('Content-Type', /json/);
 
             expect(response.body.trips).toHaveLength(page === 3 ? 1 : 10);
             expect(response.body.pagination).toEqual({
                 page, limit: 10, total: 21, totalPages: 3
             });
+            const first = (page - 1) * 10 + 1;
+            const last = Math.min(page * 10, 21);
+            const expectedPageIds = Array.from({ length: last - first + 1 }, (_, index) =>
+                `pagination-test-${String(first + index).padStart(2, '0')}`);
+            expect(response.body.trips.map((trip) => trip.id)).toEqual(expectedPageIds);
             ids.push(...response.body.trips.map((trip) => trip.id));
         }
 
@@ -46,8 +52,10 @@ describe('GET /api/trips pagination', () => {
 
     test('clamps requests beyond the last page', async () => {
         const response = await request(app).get('/api/trips?page=999').expect(200);
-        expect(response.body.pagination.page).toBe(3);
-        expect(response.body.trips).toHaveLength(1);
+        expect(response.body.pagination).toEqual({
+            page: 3, limit: 10, total: 21, totalPages: 3
+        });
+        expect(response.body.trips.map((trip) => trip.id)).toEqual(['pagination-test-21']);
     });
 
     test('rejects invalid page parameters', async () => {
