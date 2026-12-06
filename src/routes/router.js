@@ -7,6 +7,7 @@ import { homePage, aboutPage, testErrorPage } from './index.js';
 import authRouter from './auth.js';
 import { bookingsAdminPage } from '../controllers/bookings.js';
 import { tripsAdminPage } from '../controllers/trips.js';
+import { dashboardPage } from '../controllers/dashboard.js';
 import {
   requireApiLogin,
   requirePageLogin,
@@ -19,6 +20,8 @@ router.get('/admin', requirePageRole('admin'), (req, res) => {
     title: 'Admin Dashboard'
   });
 });
+
+router.get('/admin/bookings', requirePageRole('admin'), bookingsAdminPage);
 
 router.get('/admin/bookings', requirePageLogin, bookingsAdminPage);
 router.get('/admin/trips', requirePageRole('admin'), tripsAdminPage);

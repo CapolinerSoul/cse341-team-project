@@ -1,0 +1,48 @@
+
+<%- include('./partials/header') %>
+
+<section class="content">
+    <h1>Welcome, <%= currentUser.name %>!</h1>
+    <p>Welcome to your Kizuna Rail dashboard.</p>
+
+    <div class="admin-links">
+        <a class="admin-link-button" href="/trips">Explore Trips</a>
+    </div>
+
+    <section class="dashboard-bookings">
+        <h2>My Bookings</h2>
+
+        <% if (bookings.length === 0) { %>
+            <p>You don't have any bookings yet.</p>
+            <a href="/trips">Browse available trips</a>
+        <% } else { %>
+            <% bookings.forEach((booking) => { %>
+                <article class="booking-card">
+                    <h3><%= booking.tripId %></h3>
+
+                    <p>
+                        <strong>Booking ID:</strong>
+                        <%= booking.id %>
+                    </p>
+
+                    <p>
+                        <strong>Travel Date:</strong>
+                        <%= booking.selectedDay %>
+                    </p>
+
+                    <p>
+                        <strong>Ticket Class:</strong>
+                        <%= booking.ticketClass %>
+                    </p>
+
+                    <p>
+                        <strong>Passengers:</strong>
+                        <%= booking.passengers.length %>
+                    </p>
+                </article>
+            <% }) %>
+        <% } %>
+    </section>
+</section>
+
+<%- include('./partials/footer') %>
