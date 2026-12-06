@@ -21,8 +21,6 @@ router.get('/admin', requirePageRole('admin'), (req, res) => {
   });
 });
 
-router.get('/admin/bookings', requirePageRole('admin'), bookingsAdminPage);
-
 router.get('/admin/bookings', requirePageLogin, bookingsAdminPage);
 router.get('/admin/trips', requirePageRole('admin'), tripsAdminPage);
 
