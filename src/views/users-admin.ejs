@@ -2,7 +2,7 @@
 
 <section class="content admin-page">
     <h1>User Admin</h1>
-    <p>Browse every user account in the system. Only administrators can access this page.</p>
+    <p>Manage every user account in the system. Only administrators can access this page.</p>
 
     <form class="admin-filters" id="user-filters" role="search" aria-label="Filter users">
         <label for="role-filter">Filter by Role:</label>
@@ -34,6 +34,7 @@
                 <th scope="col">Display Name</th>
                 <th scope="col">Email</th>
                 <th scope="col">Role</th>
+                <th scope="col">Actions</th>
             </tr>
         </thead>
         <tbody id="users-list"></tbody>
@@ -57,6 +58,51 @@
             <td data-field="name"></td>
             <td data-field="email"></td>
             <td data-field="role"></td>
+            <td>
+                <div class="admin-card-actions">
+                    <button type="button" class="btn btn-secondary" data-action="edit">Edit</button>
+                    <button type="button" class="btn btn-danger" data-action="delete">Delete</button>
+                </div>
+            </td>
+        </tr>
+        <tr data-role="edit-row" hidden>
+            <td colspan="5">
+                <form class="admin-edit-form" data-role="edit-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Display Name
+                                <input type="text" name="name" class="form-input" required>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Username
+                                <input type="text" name="username" class="form-input" required>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Email
+                                <input type="email" name="email" class="form-input" required>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Role
+                                <select name="role" class="form-input" data-role="role-select"></select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <p class="admin-form-error" data-role="form-error" hidden></p>
+
+                    <div class="admin-card-actions">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="button" class="btn btn-secondary" data-action="cancel">Cancel</button>
+                    </div>
+                </form>
+            </td>
         </tr>
     </template>
 </section>
