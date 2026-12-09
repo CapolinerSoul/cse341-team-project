@@ -18,6 +18,7 @@ import {
     updateBooking,
     deleteBooking
 } from '../controllers/bookings.js';
+import { getUsers } from '../controllers/users.js';
 import {
     requireApiLogin,
     requireApiRole
@@ -115,6 +116,28 @@ const router = Router();
  *             type: string
  *         description:
  *           type: string
+ *     User:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: The user's MongoDB _id as a string.
+ *           example: 665f1c2ab8d94a0012345678
+ *         name:
+ *           type: string
+ *           example: Test Customer
+ *         username:
+ *           type: string
+ *           example: testcustomer
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: customer@example.com
+ *         role:
+ *           type: string
+ *           nullable: true
+ *           description: The user's role name.
+ *           example: customer
  *     Error:
  *       type: object
  *       properties:
@@ -470,6 +493,116 @@ router.put('/bookings/:id', requireApiLogin, updateBooking);
  *         description: Failed to delete booking.
  */
 router.delete('/bookings/:id', requireApiLogin, deleteBooking);
+
+/**
+ * @openapi
+ * /api/users:
+ *   get:
+ *     summary: Get a paginated list of users (admin only)
+ *     tags:
+ *       - Users
+ *     description: |
+ *       Returns users in pages of 10, sorted by username in ascending
+ *       order. Results can be filtered by role and by a keyword search
+ *       across display names, usernames, and email addresses. Filters
+ *       are combined and applied before pagination. Password hashes
+ *       are never included.
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         description: Positive page number. Defaults to 1.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: role
+ *         description: Exact role name, or all. Unknown values return no matches.
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *         example: customer
+ *       - in: query
+ *         name: search
+ *         description: |
+ *           Case-insensitive literal substring search in display names,
+ *           usernames, or email addresses. Surrounding whitespace is trimmed.
+ *         schema:
+ *           type: string
+ *           maxLength: 200
+ *         example: alice
+ *     responses:
+ *       '200':
+ *         description: |
+ *           A page of users with pagination metadata, the applied sort,
+ *           the available role options, and the applied query.
+ *           Page size is 10. Requests beyond the last page return the
+ *           last available page. Empty results return page 1 and zero
+ *           total pages.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       minimum: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     total:
+ *                       type: integer
+ *                       minimum: 0
+ *                     totalPages:
+ *                       type: integer
+ *                       minimum: 0
+ *                 sort:
+ *                   type: string
+ *                   description: The field the results are sorted by.
+ *                   example: username
+ *                 filters:
+ *                   type: object
+ *                   description: Available options from all roles.
+ *                   properties:
+ *                     roles:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                 query:
+ *                   type: object
+ *                   description: Applied filters after trimming whitespace.
+ *                   properties:
+ *                     role:
+ *                       type: string
+ *                       example: customer
+ *                     search:
+ *                       type: string
+ *                       example: alice
+ *       '400':
+ *         description: Invalid page, repeated parameters, or invalid filter types or lengths.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       '401':
+ *         description: Authentication required.
+ *       '403':
+ *         description: Admin role required.
+ *       '500':
+ *         description: Failed to fetch users.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/users', requireApiRole('admin'), getUsers);
 
 router.get('/trips/:id/schedules', (req, res) => {
     if (req.query.month !== undefined) {
