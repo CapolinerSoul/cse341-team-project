@@ -143,6 +143,47 @@ describe('GET /api/users filtering', () => {
     ));
   });
 
+  test('returns every customer with pagination metadata when filtering by role', async () => {
+    const response = await adminAgent
+      .get('/api/users?role=customer').expect(200);
+
+    expect(response.body.users.map((user) => user.username)).toEqual([
+      'alice-wonder', 'bob-plain', 'carol-target',
+      'dave-plain', 'testcustomer'
+    ]);
+    expect(response.body.users.every((user) => user.role === 'customer'))
+      .toBe(true);
+    expect(response.body.pagination).toEqual({
+      page: 1, limit: 10, total: 5, totalPages: 1
+    });
+    expect(response.body.query).toEqual({ role: 'customer', search: '' });
+  });
+
+  test('returns no users and empty-page metadata for an unmatched keyword', async () => {
+    const response = await adminAgent
+      .get('/api/users').query({ search: 'zz-no-such-user' }).expect(200);
+
+    expect(response.body.users).toEqual([]);
+    expect(response.body.pagination).toEqual({
+      page: 1, limit: 10, total: 0, totalPages: 0
+    });
+    expect(response.body.query).toEqual({
+      role: 'all', search: 'zz-no-such-user'
+    });
+  });
+
+  test('returns no users when the role and keyword match different people', async () => {
+    const response = await adminAgent.get('/api/users').query({
+      role: 'admin', search: 'alice'
+    }).expect(200);
+
+    expect(response.body.users).toEqual([]);
+    expect(response.body.pagination).toEqual({
+      page: 1, limit: 10, total: 0, totalPages: 0
+    });
+    expect(response.body.query).toEqual({ role: 'admin', search: 'alice' });
+  });
+
   test('treats regular expression characters as literal keywords', async () => {
     const response = await adminAgent
       .get('/api/users').query({ search: '.*' }).expect(200);
