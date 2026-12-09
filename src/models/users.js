@@ -104,6 +104,31 @@ export const getPublicUserById = async (id) => {
   return user ? toPublicUser(user) : null;
 };
 
+export const updateUserById = async (id, updates) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .select('-passwordHash')
+    .populate('role', 'name')
+    .lean();
+
+  return user ? toPublicUser(user) : null;
+};
+
+export const deleteUserById = async (id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  return User.findByIdAndDelete(id).lean();
+};
+
 export const findUserByEmail = async (email) => {
   return User.findOne({
     email: email.trim().toLowerCase()
