@@ -11,11 +11,20 @@ describe('GET /api/trips filtering', () => {
         expect(response.body.pagination).toEqual({
             page: 1, limit: 10, total: 2, totalPages: 1
         });
+        expect(response.body.trips.every((trip) => trip.region === 'central')).toBe(true);
+        expect(response.body.query).toEqual({ region: 'central', season: 'all', search: '' });
     });
 
     test('filters by season', async () => {
         const response = await request(app).get('/api/trips?season=winter').expect(200);
         expect(response.body.trips.map((trip) => trip.id)).toEqual(['winter-wetlands']);
+        expect(response.body.trips[0]).toMatchObject({
+            name: 'Winter Wetlands Steam Train', bestSeason: 'winter'
+        });
+        expect(response.body.pagination).toEqual({
+            page: 1, limit: 10, total: 1, totalPages: 1
+        });
+        expect(response.body.query).toEqual({ region: 'all', season: 'winter', search: '' });
     });
 
     test.each([
@@ -26,6 +35,28 @@ describe('GET /api/trips filtering', () => {
     ])('matches a case-insensitive substring: %s', async (search, expected) => {
         const response = await request(app).get('/api/trips').query({ search }).expect(200);
         expect(response.body.trips.map((trip) => trip.id)).toEqual(expected);
+        expect(response.body.pagination).toEqual({
+            page: 1, limit: 10, total: expected.length, totalPages: 1
+        });
+        expect(response.body.query).toEqual({ region: 'all', season: 'all', search });
+    });
+
+    test('returns no matches and complete metadata for an unknown keyword', async () => {
+        const response = await request(app).get('/api/trips')
+            .query({ search: 'no-such-journey', page: 2 }).expect(200)
+            .expect('Content-Type', /json/);
+
+        expect(response.body.trips).toEqual([]);
+        expect(response.body.pagination).toEqual({
+            page: 1, limit: 10, total: 0, totalPages: 0
+        });
+        expect(response.body.query).toEqual({
+            region: 'all', season: 'all', search: 'no-such-journey'
+        });
+        expect(response.body.filters).toEqual({
+            regions: ['central', 'hokkaido', 'kansai', 'northern'],
+            seasons: ['autumn', 'spring', 'summer', 'winter']
+        });
     });
 
     test('combines region keywords with the selected dropdown filters', async () => {
