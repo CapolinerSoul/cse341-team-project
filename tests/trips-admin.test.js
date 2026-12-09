@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../app.js';
 import { Role } from '../src/models/schemas/roles.js';
 import { User } from '../src/models/schemas/users.js';
+import { getDb } from '../src/db/connect.js';
 
 const registerAndLogin = async ({ name, username, email, role }) => {
   const agent = request.agent(app);
@@ -52,17 +53,27 @@ describe('trip admin API', () => {
   });
 
   test('rejects signed-out and non-admin modification requests', async () => {
-    await request(app).put('/api/trips/alpine-panorama').expect(401);
-    await request(app).delete('/api/trips/alpine-panorama').expect(401);
+    const trips = getDb().collection('trips');
+    const before = await trips.find({}).sort({ id: 1 }).toArray();
 
-    await customerAgent
-      .put('/api/trips/alpine-panorama')
-      .send({ name: 'Hacked' })
-      .expect(403);
-    await customerAgent.delete('/api/trips/alpine-panorama').expect(403);
+    for (const method of ['put', 'delete']) {
+      const signedOut = await request(app)[method]('/api/trips/alpine-panorama')
+        .send({ name: 'Unauthorized change' }).expect(401);
+      expect(signedOut.body).toEqual({ message: 'Authentication required' });
+      expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(before);
+
+      const customer = await customerAgent[method]('/api/trips/alpine-panorama')
+        .send({ name: 'Unauthorized change' }).expect(403);
+      expect(customer.body).toEqual({ message: 'Forbidden' });
+      expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(before);
+    }
   });
 
   test('an admin can update a trip', async () => {
+    const trips = getDb().collection('trips');
+    const original = await trips.findOne({ id: 'alpine-panorama' });
+    const otherTrips = await trips.find({ id: { $ne: 'alpine-panorama' } })
+      .sort({ id: 1 }).toArray();
     const response = await adminAgent
       .put('/api/trips/alpine-panorama')
       .send({
@@ -82,28 +93,55 @@ describe('trip admin API', () => {
       distance: 200,
       operatingMonths: [5, 6, 7]
     });
+    const stored = await trips.findOne({ id: 'alpine-panorama' });
+    expect(stored).toEqual({
+      ...original,
+      name: 'Alpine Panorama Deluxe',
+      startStation: 'toyama',
+      endStation: 'nagoya',
+      distance: 200,
+      operatingMonths: [5, 6, 7]
+    });
+    expect(response.body).toEqual({ ...stored, _id: stored._id.toString() });
+    expect(await trips.countDocuments()).toBe(6);
+    expect(await trips.find({ id: { $ne: 'alpine-panorama' } })
+      .sort({ id: 1 }).toArray()).toEqual(otherTrips);
   });
 
   test('rejects invalid trip updates', async () => {
-    await adminAgent
-      .put('/api/trips/alpine-panorama')
-      .send({ distance: -5 })
-      .expect(400);
+    const trips = getDb().collection('trips');
+    const before = await trips.find({}).sort({ id: 1 }).toArray();
 
-    await adminAgent
-      .put('/api/trips/alpine-panorama')
-      .send({ operatingMonths: [0, 13] })
-      .expect(400);
+    for (const body of [{ distance: -5 }, { operatingMonths: [0, 13] }, {}]) {
+      const response = await adminAgent.put('/api/trips/alpine-panorama')
+        .send(body).expect(400);
+      expect(response.body).toEqual({ error: 'No valid trip fields were provided' });
+      expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(before);
+    }
 
-    await adminAgent
+    const missing = await adminAgent
       .put('/api/trips/missing-trip')
       .send({ name: 'Missing' })
       .expect(404);
+    expect(missing.body).toEqual({ error: 'Trip not found' });
+    expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(before);
   });
 
   test('an admin can delete a trip', async () => {
-    await adminAgent.delete('/api/trips/alpine-panorama').expect(204);
-    await adminAgent.delete('/api/trips/alpine-panorama').expect(404);
+    const trips = getDb().collection('trips');
+    expect(await trips.findOne({ id: 'alpine-panorama' })).not.toBeNull();
+    const remaining = await trips.find({ id: { $ne: 'alpine-panorama' } })
+      .sort({ id: 1 }).toArray();
+
+    const response = await adminAgent.delete('/api/trips/alpine-panorama').expect(204);
+    expect(response.text).toBe('');
+    expect(await trips.findOne({ id: 'alpine-panorama' })).toBeNull();
+    expect(await trips.countDocuments()).toBe(5);
+    expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(remaining);
+
+    const missing = await adminAgent.delete('/api/trips/alpine-panorama').expect(404);
+    expect(missing.body).toEqual({ error: 'Trip not found' });
+    expect(await trips.find({}).sort({ id: 1 }).toArray()).toEqual(remaining);
     await request(app).get('/api/trips/alpine-panorama').expect(404);
   });
 
