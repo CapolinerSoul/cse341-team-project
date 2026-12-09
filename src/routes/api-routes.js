@@ -18,7 +18,10 @@ import {
     updateBooking,
     deleteBooking
 } from '../controllers/bookings.js';
-import { getUsers } from '../controllers/users.js';
+import {
+    getUsers,
+    getUser
+} from '../controllers/users.js';
 import {
     requireApiLogin,
     requireApiRole
@@ -603,6 +606,47 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
  *               $ref: '#/components/schemas/Error'
  */
 router.get('/users', requireApiRole('admin'), getUsers);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   get:
+ *     summary: Get one user by id (admin only)
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's MongoDB _id as a string.
+ *         schema:
+ *           type: string
+ *           example: 665f1c2ab8d94a0012345678
+ *     responses:
+ *       '200':
+ *         description: The requested user without authentication data.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       '401':
+ *         description: Authentication required.
+ *       '403':
+ *         description: Admin role required.
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       '500':
+ *         description: Failed to fetch user.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/users/:id', requireApiRole('admin'), getUser);
 
 router.get('/trips/:id/schedules', (req, res) => {
     if (req.query.month !== undefined) {

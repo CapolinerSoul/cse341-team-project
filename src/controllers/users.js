@@ -1,4 +1,7 @@
-import { getPaginatedUsers } from '../models/users.js';
+import {
+    getPaginatedUsers,
+    getPublicUserById
+} from '../models/users.js';
 
 export async function getUsers(req, res) {
     try {
@@ -41,6 +44,26 @@ export async function getUsers(req, res) {
 
         return res.status(500).json({
             error: 'Failed to fetch users'
+        });
+    }
+}
+
+export async function getUser(req, res) {
+    try {
+        const user = await getPublicUserById(req.params.id);
+
+        if (!user) {
+            return res.status(404).json({
+                error: 'User not found'
+            });
+        }
+
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error('Error fetching user:', error);
+
+        return res.status(500).json({
+            error: 'Failed to fetch user'
         });
     }
 }
