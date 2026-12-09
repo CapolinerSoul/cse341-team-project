@@ -88,4 +88,90 @@ describe('GET /api/trains', () => {
       ])
     );
   });
+  const insertTestTrains = async () => {
+    const trains = Array.from({ length: 21 }, (_, index) => {
+      const number = String(index + 1).padStart(2, '0');
+
+      return {
+        id: `test-train-${number}`,
+        name: `Test Train ${number}`,
+        operator: 'Test Railway'
+      };
+    });
+
+    const trainsCollection = getDb().collection('trains');
+    await trainsCollection.deleteMany({});
+    await trainsCollection.insertMany(trains);
+  };
+
+  test('returns the first page with pagination metadata', async () => {
+    await insertTestTrains();
+
+    const response = await agent.get('/api/trains?page=1&limit=10');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toHaveLength(10);
+    expect(response.body.trains[0].id).toBe('test-train-01');
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 10,
+      total: 21,
+      totalPages: 3
+    });
+  });
+
+  test('returns the second page without repeating first-page trains', async () => {
+    await insertTestTrains();
+
+    const response = await agent.get('/api/trains?page=2&limit=10');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toHaveLength(10);
+    expect(response.body.trains[0].id).toBe('test-train-11');
+    expect(response.body.trains[9].id).toBe('test-train-20');
+    expect(response.body.pagination.page).toBe(2);
+  });
+
+  test('returns the remaining trains on the last page', async () => {
+    await insertTestTrains();
+
+    const response = await agent.get('/api/trains?page=3&limit=10');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toHaveLength(1);
+    expect(response.body.trains[0].id).toBe('test-train-21');
+  });
+
+  test('rejects invalid pagination parameters', async () => {
+    const invalidPage = await agent.get('/api/trains?page=0');
+    const invalidLimit = await agent.get('/api/trains?limit=51');
+
+    expect(invalidPage.status).toBe(400);
+    expect(invalidLimit.status).toBe(400);
+  });
+
+  test('clamps requests beyond the last page to the final page', async () => {
+    await insertTestTrains();
+
+    const response = await agent.get('/api/trains?page=99&limit=10');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toHaveLength(1);
+    expect(response.body.pagination.page).toBe(3);
+  });
+
+  test('returns an empty array when there are no trains', async () => {
+    await getDb().collection('trains').deleteMany({});
+
+    const response = await agent.get('/api/trains');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toEqual([]);
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 0
+    });
+  });
 });
