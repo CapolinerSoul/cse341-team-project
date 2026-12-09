@@ -7,6 +7,7 @@ import { homePage, aboutPage, testErrorPage } from './index.js';
 import authRouter from './auth.js';
 import { bookingsAdminPage } from '../controllers/bookings.js';
 import { tripsAdminPage } from '../controllers/trips.js';
+import { dashboardPage } from '../controllers/dashboard.js';
 import { usersAdminPage } from '../controllers/users.js';
 import {
   requireApiLogin,

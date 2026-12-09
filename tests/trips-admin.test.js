@@ -167,12 +167,14 @@ describe('trip admin API', () => {
     await adminAgent.get('/admin/trips').expect(200);
   });
 
-  test('booking admin page requires a signed-in user', async () => {
+  
+test('booking admin page requires a signed-in user', async () => {
     await request(app)
-      .get('/admin/bookings')
-      .expect(302)
-      .expect('Location', '/login');
+        .get('/admin/bookings')
+        .expect(302)
+        .expect('Location', '/login');
 
     await customerAgent.get('/admin/bookings').expect(200);
-  });
+    await adminAgent.get('/admin/bookings').expect(200);
+});
 });
