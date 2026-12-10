@@ -18,7 +18,12 @@ import {
     updateBooking,
     deleteBooking
 } from '../controllers/bookings.js';
-import { getUsers } from '../controllers/users.js';
+import {
+    getUsers,
+    getUser,
+    updateUser,
+    deleteUser
+} from '../controllers/users.js';
 import {
     requireApiLogin,
     requireApiRole
@@ -603,6 +608,138 @@ router.delete('/bookings/:id', requireApiLogin, deleteBooking);
  *               $ref: '#/components/schemas/Error'
  */
 router.get('/users', requireApiRole('admin'), getUsers);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   get:
+ *     summary: Get one user by id (admin only)
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's MongoDB _id as a string.
+ *         schema:
+ *           type: string
+ *           example: 665f1c2ab8d94a0012345678
+ *     responses:
+ *       '200':
+ *         description: The requested user without authentication data.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       '401':
+ *         description: Authentication required.
+ *       '403':
+ *         description: Admin role required.
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       '500':
+ *         description: Failed to fetch user.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/users/:id', requireApiRole('admin'), getUser);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   put:
+ *     summary: Update a user (admin only)
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's MongoDB _id as a string.
+ *         schema:
+ *           type: string
+ *           example: 665f1c2ab8d94a0012345678
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               username:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               role:
+ *                 type: string
+ *                 description: An existing role name.
+ *                 example: customer
+ *     responses:
+ *       '200':
+ *         description: The updated user without authentication data.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       '400':
+ *         description: No valid user fields were provided, or a field was invalid.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       '401':
+ *         description: Authentication required.
+ *       '403':
+ *         description: Admin role required.
+ *       '404':
+ *         description: User not found.
+ *       '409':
+ *         description: A user with that email or username already exists.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       '500':
+ *         description: Failed to update user.
+ */
+router.put('/users/:id', requireApiRole('admin'), updateUser);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   delete:
+ *     summary: Delete a user (admin only)
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's MongoDB _id as a string.
+ *         schema:
+ *           type: string
+ *           example: 665f1c2ab8d94a0012345678
+ *     responses:
+ *       '204':
+ *         description: User deleted.
+ *       '401':
+ *         description: Authentication required.
+ *       '403':
+ *         description: Admin role required.
+ *       '404':
+ *         description: User not found.
+ *       '500':
+ *         description: Failed to delete user.
+ */
+router.delete('/users/:id', requireApiRole('admin'), deleteUser);
 
 router.get('/trips/:id/schedules', (req, res) => {
     if (req.query.month !== undefined) {

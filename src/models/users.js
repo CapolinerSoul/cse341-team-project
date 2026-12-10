@@ -1,6 +1,15 @@
 import bcrypt from 'bcrypt';
+import mongoose from 'mongoose';
 import { User } from './schemas/users.js';
 import { Role } from './schemas/roles.js';
+
+const toPublicUser = (user) => ({
+  id: user._id.toString(),
+  name: user.name,
+  username: user.username,
+  email: user.email,
+  role: user.role?.name ?? null
+});
 
 export const createUser = async (name, username, email, password) => {
   const customer = await Role.findOne({ name: 'customer' });
@@ -60,13 +69,7 @@ export const getPaginatedUsers = async (page = 1, limit = 10, filters = {}) => {
   ]);
 
   return {
-    users: users.map((user) => ({
-      id: user._id.toString(),
-      name: user.name,
-      username: user.username,
-      email: user.email,
-      role: user.role?.name ?? null
-    })),
+    users: users.map(toPublicUser),
     pagination: {
       page: currentPage,
       limit,
@@ -86,6 +89,44 @@ export const getPaginatedUsers = async (page = 1, limit = 10, filters = {}) => {
 
 export const findUserById = async (id) => {
   return User.findById(id).lean();
+};
+
+export const getPublicUserById = async (id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  const user = await User.findById(id)
+    .select('-passwordHash')
+    .populate('role', 'name')
+    .lean();
+
+  return user ? toPublicUser(user) : null;
+};
+
+export const updateUserById = async (id, updates) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .select('-passwordHash')
+    .populate('role', 'name')
+    .lean();
+
+  return user ? toPublicUser(user) : null;
+};
+
+export const deleteUserById = async (id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  return User.findByIdAndDelete(id).lean();
 };
 
 export const findUserByEmail = async (email) => {

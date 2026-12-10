@@ -17,6 +17,7 @@ function initializeUsers() {
         role: 'all',
         search: ''
     };
+    let availableRoles = [];
     let currentPage = 1;
     let totalPages = 0;
     let isLoading = false;
@@ -35,11 +36,38 @@ function initializeUsers() {
         roleFilter.value = selectedValue;
     }
 
+    function fillRoleSelect(select, selectedRole) {
+        select.replaceChildren();
+
+        for (const role of availableRoles) {
+            const option = document.createElement('option');
+            option.value = role;
+            option.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+            select.appendChild(option);
+        }
+
+        if (selectedRole) {
+            select.value = selectedRole;
+        }
+    }
+
+    async function readErrorMessage(response, fallback) {
+        try {
+            const body = await response.json();
+            return body.error || fallback;
+        } catch {
+            return fallback;
+        }
+    }
+
     function renderUsers(users) {
         const fragment = document.createDocumentFragment();
 
         for (const user of users) {
-            const row = template.content.cloneNode(true);
+            const rows = template.content.cloneNode(true);
+            const [userRow, editRow] = rows.querySelectorAll('tr');
+
+            userRow.dataset.userId = user.id;
 
             const fields = {
                 username: user.username,
@@ -49,12 +77,18 @@ function initializeUsers() {
             };
 
             for (const [field, value] of Object.entries(fields)) {
-                row.querySelector(
+                userRow.querySelector(
                     `[data-field="${field}"]`
                 ).textContent = value;
             }
 
-            fragment.appendChild(row);
+            const form = editRow.querySelector('[data-role="edit-form"]');
+            form.elements.name.value = user.name;
+            form.elements.username.value = user.username;
+            form.elements.email.value = user.email;
+            fillRoleSelect(form.elements.role, user.role);
+
+            fragment.appendChild(rows);
         }
 
         list.replaceChildren(fragment);
@@ -109,6 +143,7 @@ function initializeUsers() {
             }
 
             activeFilters = { ...payload.query };
+            availableRoles = payload.filters.roles;
 
             populateRoleFilter(payload.filters.roles, activeFilters.role);
             keywordSearch.value = activeFilters.search;
@@ -135,6 +170,104 @@ function initializeUsers() {
             updateButtons();
         }
     }
+
+    async function saveUser(userRow, form) {
+        const formError = form.querySelector('[data-role="form-error"]');
+        formError.hidden = true;
+
+        const payload = {
+            name: form.elements.name.value,
+            username: form.elements.username.value,
+            email: form.elements.email.value,
+            role: form.elements.role.value
+        };
+
+        try {
+            const response = await fetch(
+                `/api/users/${encodeURIComponent(userRow.dataset.userId)}`,
+                {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(await readErrorMessage(
+                    response,
+                    `Update failed (${response.status})`
+                ));
+            }
+
+            // Reload so server-side sorting and filters stay correct.
+            await loadPage(currentPage);
+        } catch (error) {
+            formError.textContent = error.message;
+            formError.hidden = false;
+        }
+    }
+
+    async function deleteUser(userRow) {
+        const username =
+            userRow.querySelector('[data-field="username"]').textContent;
+
+        if (!window.confirm(
+            `Delete user "${username}"? This cannot be undone.`
+        )) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `/api/users/${encodeURIComponent(userRow.dataset.userId)}`,
+                { method: 'DELETE' }
+            );
+
+            if (!response.ok && response.status !== 204) {
+                throw new Error(await readErrorMessage(
+                    response,
+                    `Delete failed (${response.status})`
+                ));
+            }
+
+            await loadPage(currentPage);
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.hidden = false;
+        }
+    }
+
+    list.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+
+        if (!button) {
+            return;
+        }
+
+        const action = button.dataset.action;
+
+        if (action === 'edit') {
+            const editRow = button.closest('tr').nextElementSibling;
+            editRow.hidden = !editRow.hidden;
+        } else if (action === 'cancel') {
+            button.closest('tr').hidden = true;
+        } else if (action === 'delete') {
+            deleteUser(button.closest('tr'));
+        }
+    });
+
+    list.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-role="edit-form"]');
+
+        if (!form) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const editRow = form.closest('tr');
+        saveUser(editRow.previousElementSibling, form);
+    });
 
     previousButton.addEventListener('click', () => {
         loadPage(currentPage - 1);
